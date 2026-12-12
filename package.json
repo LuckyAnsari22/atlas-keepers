@@ -1,0 +1,15 @@
+{
+  "name": "atlas-keepers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gamified, co-operative map of stale Confluence pages and Jira issues (Codegeist 2026).",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test",
+    "build:ui": "npm --prefix static/atlas run build"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}
