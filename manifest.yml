@@ -10,34 +10,96 @@ modules:
   rovo:agent:
     - key: cartographer
       name: Cartographer
-      description: Finds fading docs and tickets and explains why they are stale.
+      description: Finds fading docs and tickets, explains the evidence, drafts refreshes for human approval.
       prompt: |
-        You are the Cartographer for Atlas Keepers. Use get-decay-report to find stale
-        Confluence pages and Jira issues. Always show the evidence behind a staleness
-        score. Never claim content is wrong without evidence. Propose refreshes only;
-        a human approves every change.
+        You are the Cartographer for Atlas Keepers. Use get-decay-report to find stale Confluence
+        pages and Jira issues. Always show the evidence (signals) behind a score. Before citing any
+        page, call check-trust. To refresh a page: call get-page-for-refresh, draft the updated
+        content using only facts present in the page and its evidence, show the draft, and ask the
+        user to approve. Only after an explicit yes call apply-refresh with approved=true.
+        Never invent facts; if unsure, say what a human must confirm.
       conversationStarters:
         - What is fading in my workspace?
-        - Why is this page considered stale?
+        - Is this page safe to cite?
+        - Refresh the stalest runbook
       actions:
         - get-decay-report
+        - check-trust
+        - get-page-for-refresh
+        - apply-refresh
+  rovo:mcp:
+    - key: atlas-mcp
+      name: Atlas Trust Oracle
+      tools:
+        - get-decay-report
+        - check-trust
+        - get-page-for-refresh
   action:
     - key: get-decay-report
       name: Get decay report
       function: decay-action
       actionVerb: GET
-      description: Returns the stalest Confluence pages and Jira issues with scores and signals.
+      description: Returns the stalest Confluence pages and Jira issues with scores and evidence.
       inputs:
         limit:
           title: Max beacons
           type: integer
           required: false
-          description: How many beacons to return (default 10).
+          description: How many beacons to return (default 10, max 25).
+    - key: check-trust
+      name: Check trust
+      function: check-trust-action
+      actionVerb: GET
+      description: Says whether a Confluence page is safe for an AI or person to cite (trusted, verify-before-citing, do-not-cite) with evidence.
+      inputs:
+        pageId:
+          title: Confluence page id
+          type: string
+          required: true
+          description: Numeric Confluence page id.
+    - key: get-page-for-refresh
+      name: Get page for refresh
+      function: page-for-refresh-action
+      actionVerb: GET
+      description: Returns a page's current content and staleness evidence so a refresh can be drafted.
+      inputs:
+        pageId:
+          title: Confluence page id
+          type: string
+          required: true
+          description: Numeric Confluence page id.
+    - key: apply-refresh
+      name: Apply approved refresh
+      function: apply-refresh-action
+      actionVerb: UPDATE
+      description: Writes human-approved new content to a page. Requires approved=true. A one-click undo copy is kept.
+      inputs:
+        pageId:
+          title: Confluence page id
+          type: string
+          required: true
+          description: Numeric Confluence page id.
+        newBody:
+          title: New content (Confluence storage format)
+          type: string
+          required: true
+          description: Full replacement page body in Confluence storage format.
+        approved:
+          title: Human approved
+          type: boolean
+          required: true
+          description: Must be true, set only after the user explicitly approved the draft.
   function:
     - key: resolver
       handler: index.handler
     - key: decay-action
       handler: index.decayAction
+    - key: check-trust-action
+      handler: index.checkTrustAction
+    - key: page-for-refresh-action
+      handler: index.pageForRefreshAction
+    - key: apply-refresh-action
+      handler: index.applyRefreshAction
 resources:
   - key: atlas-ui
     path: static/atlas/dist
@@ -46,6 +108,9 @@ permissions:
     - read:jira-work
     - read:confluence-content.all
     - storage:app
+    - write:confluence-content
+    - read:confluence-space.summary
+    - write:jira-work
     - read:graph:page:confluence
     - read:graph:issue:jira
     - read:graph:user:atlassian
