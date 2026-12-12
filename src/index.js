@@ -2,7 +2,7 @@
 const Resolver = require('@forge/resolver').default || require('@forge/resolver');
 const api = require('@forge/api');
 const { route } = api;
-const { scoreBeacon, stateOf } = require('./staleness');
+const { scoreBeacon, stateOf, rovoTrust } = require('./staleness');
 
 async function fetchPages(limit) {
   const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages?limit=${limit}&sort=modified-date`);
@@ -34,7 +34,10 @@ async function buildReport(limit = 25) {
 }
 
 const resolver = new Resolver();
-resolver.define('getBeacons', async () => ({ beacons: await buildReport(50) }));
+resolver.define('getBeacons', async () => {
+  const beacons = await buildReport(50);
+  return { beacons, trust: rovoTrust(beacons) };
+});
 
 exports.handler = resolver.getDefinitions();
 

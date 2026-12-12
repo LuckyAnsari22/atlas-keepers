@@ -12,12 +12,14 @@ const demo = Array.from({ length: 30 }, (_, i) => ({
   state: ['lit', 'dim', 'dark'][i % 3],
 }));
 
-let nodes = layout(demo, canvas.width, canvas.height), selected = null;
+// Demo data is for local dev only; production builds never show fake content.
+let nodes = import.meta.env.DEV ? layout(demo, canvas.width, canvas.height) : [], selected = null;
 
 async function load() {
   try {
-    const { beacons } = await invoke('getBeacons');
+    const { beacons, trust } = await invoke('getBeacons');
     if (beacons.length) nodes = layout(beacons, canvas.width, canvas.height);
+    document.getElementById('trustval').textContent = trust;
   } catch (e) { console.warn('Using demo data:', e.message); }
 }
 
