@@ -3,8 +3,26 @@
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Atlas Keepers</title><link rel="stylesheet" href="./src/style.css" /></head>
 <body>
-  <header><h1>Atlas Keepers</h1><div id="light">Team Light: <b id="lightval">0</b></div><div id="trust" title="How safely an AI agent can answer from this content">Rovo trust: <b id="trustval">-</b>%</div><span id="renderer"></span></header>
-  <main><canvas id="map" width="900" height="520" aria-label="Atlas map of fading docs and tickets"></canvas>
-  <aside id="panel"><p>Click a beacon to see why it is fading.</p></aside></main>
+  <header>
+    <h1>Atlas Keepers</h1>
+    <div class="stat" title="Team effort this season">Team Light <b id="lightval">0</b></div>
+    <div class="stat" title="How safely an AI agent can answer from this content">Rovo trust <b id="trustval">-</b>%</div>
+    <div class="tabs" role="tablist"><button id="tab-map" role="tab" aria-selected="true">Map</button><button id="tab-list" role="tab" aria-selected="false">List</button></div>
+    <button id="refresh" class="ghost" title="Rescan">Rescan</button>
+  </header>
+  <div id="status" role="status" aria-live="polite"></div>
+  <main>
+    <section id="stage">
+      <canvas id="map" width="900" height="520" role="img" aria-label="Atlas map: lit beacons are fresh, dark beacons are stale. Use the List tab for an accessible version."></canvas>
+      <ul id="list" hidden></ul>
+      <div id="empty" hidden>
+        <h2>Your atlas is empty</h2>
+        <p>Atlas Keepers maps your Confluence pages and Jira issues and shows which are going stale.
+        No content to scan yet? Generate a small, clearly labelled sample set.</p>
+        <button id="gen">Generate sample content</button>
+      </div>
+    </section>
+    <aside id="panel"><p>Select a beacon to see why it is fading.</p></aside>
+  </main>
   <script type="module" src="./src/main.js"></script>
 </body></html>
