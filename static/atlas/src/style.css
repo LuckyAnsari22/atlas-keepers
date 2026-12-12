@@ -1,0 +1,9 @@
+:root{color-scheme:dark}
+body{margin:0;background:#0b1020;color:#e8ecf8;font:14px system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid #1d2a4d}
+h1{font-size:18px;margin:0;flex:1}
+main{display:flex;gap:12px;padding:12px}
+canvas{background:radial-gradient(#142048,#0b1020);border-radius:12px;max-width:100%}
+aside{flex:1;min-width:220px;background:#111936;border-radius:12px;padding:12px}
+button{background:#ffd166;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
