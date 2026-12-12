@@ -29,3 +29,12 @@ Stage 1 is pass/fail: fits the theme (Teamwork Graph context) and uses the requi
 ## Day-2 gate
 Verify whether a Forge app can read the Teamwork Graph API. If not: derive links from
 Jira/Confluence REST, and claim the Teamwork Graph bonus via MCP-exposed tools only if eligible.
+
+## Day 2 findings (Teamwork Graph from Forge)
+- `api.asUser().requestTeamworkGraph(query, variables, operationName)`; NOT available asApp. Preview/EAP: test orgs only.
+- Scopes are per object: `read:graph:page:confluence`, `read:graph:issue:jira`, `read:graph:user:atlassian` (added to manifest).
+- Raw Cypher is refused for new apps: use curated or persisted queries (persisted key registration worked only
+  from a logged-in browser session in a community report; propagation ~1 min, `QUERY_NOT_FOUND` meanwhile).
+- Many failures return HTTP 200 (bad operation name `company_operation`, missing scope, rate limit) - `src/graph.js` handles this.
+- Not yet verified on a live site: relationship identifiers (no direct page-links-issue relationship found).
+- Implemented now without the graph: linked-work signal from issue keys in page bodies (`src/links.js`). Graph becomes an enrichment.

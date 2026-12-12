@@ -3,14 +3,16 @@ const Resolver = require('@forge/resolver').default || require('@forge/resolver'
 const api = require('@forge/api');
 const { route } = api;
 const { scoreBeacon, stateOf, rovoTrust } = require('./staleness');
+const { extractIssueKeys, linkedDoneAfterEdit } = require('./links');
 
 async function fetchPages(limit) {
-  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages?limit=${limit}&sort=modified-date`);
+  const res = await api.asUser().requestConfluence(route`/wiki/api/v2/pages?limit=${limit}&sort=modified-date&body-format=storage`);
   if (!res.ok) throw new Error(`Confluence ${res.status}`);
   const { results = [] } = await res.json();
   return results.map((p) => ({
     id: `page-${p.id}`, type: 'page', title: p.title,
     updatedAt: p.version && p.version.createdAt, spaceId: p.spaceId,
+    keys: extractIssueKeys(p.body && p.body.storage && p.body.storage.value),
   }));
 }
 
@@ -25,11 +27,26 @@ async function fetchIssues(limit) {
   }));
 }
 
+// Resolution dates for issues referenced by pages (one JQL call, capped).
+async function fetchResolutions(keys) {
+  if (!keys.length) return {};
+  const jql = encodeURIComponent(`key in (${keys.slice(0, 100).join(',')})`);
+  const res = await api.asUser().requestJira(route`/rest/api/3/search/jql?jql=${jql}&fields=resolutiondate&maxResults=100`);
+  if (!res.ok) return {};
+  const { issues = [] } = await res.json();
+  return Object.fromEntries(issues.map((i) => [i.key, { resolvedAt: i.fields.resolutiondate }]));
+}
+
 async function buildReport(limit = 25) {
   const [pages, issues] = await Promise.all([fetchPages(limit), fetchIssues(limit)]);
+  const resolutions = await fetchResolutions([...new Set(pages.flatMap((p) => p.keys || []))]);
   return [...pages, ...issues]
     .filter((b) => b.updatedAt)
-    .map((b) => { const s = scoreBeacon(b); return { ...b, ...s, state: stateOf(s.score) }; })
+    .map((b) => {
+      const context = b.keys ? { linkedDoneAfterEdit: linkedDoneAfterEdit(b.keys, resolutions, b.updatedAt) } : {};
+      const s = scoreBeacon({ ...b, context });
+      return { ...b, ...s, state: stateOf(s.score) };
+    })
     .sort((a, b) => b.score - a.score);
 }
 

@@ -46,6 +46,9 @@ permissions:
     - read:jira-work
     - read:confluence-content.all
     - storage:app
+    - read:graph:page:confluence
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
 app:
   runtime:
     name: nodejs22.x
